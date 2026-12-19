@@ -30,6 +30,7 @@ import {
   Cog6ToothIcon,
   FolderIcon,
   HomeIcon,
+  UserGroupIcon,
   UserPlusIcon,
   UsersIcon,
   XMarkIcon,
@@ -109,6 +110,12 @@ const navigation: NavItem[] = [
     frontDeskOnly: true,
   },
   { name: "Events", href: "/events", icon: PhotoIcon, adminOnly: true },
+  {
+    name: "Community",
+    href: "/community-posts",
+    icon: UserGroupIcon,
+    adminOnly: true,
+  },
   {
     name: "Chat",
     href: WEBSITE_CHAT_VISIBLE ? "/chat" : "/chat/teachers",

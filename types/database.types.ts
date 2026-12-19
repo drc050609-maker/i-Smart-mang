@@ -833,6 +833,74 @@ export type Database = {
           },
         ]
       }
+      community_post_media: {
+        Row: {
+          created_at: string
+          id: number
+          mime_type: string | null
+          post_id: number
+          sort_order: number
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          mime_type?: string | null
+          post_id: number
+          sort_order?: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          mime_type?: string | null
+          post_id?: number
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_media_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_posts: {
+        Row: {
+          created_at: string
+          event_title: string
+          id: number
+          parent_name: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          student_names: string
+        }
+        Insert: {
+          created_at?: string
+          event_title: string
+          id?: number
+          parent_name: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          student_names: string
+        }
+        Update: {
+          created_at?: string
+          event_title?: string
+          id?: number
+          parent_name?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          student_names?: string
+        }
+        Relationships: []
+      }
       enrollments: {
         Row: {
           "class id": number
