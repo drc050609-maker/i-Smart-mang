@@ -39,12 +39,7 @@ VALUES (
   'community-media',
   true,
   10485760,
-  ARRAY[
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif'
-  ]::text[]
+  string_to_array('image/jpeg,image/png,image/webp,image/gif', ',')
 )
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
