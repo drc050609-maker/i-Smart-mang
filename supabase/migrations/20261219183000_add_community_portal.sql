@@ -33,11 +33,6 @@ CREATE INDEX community_posts_status_created_at_idx
 CREATE INDEX community_post_media_post_id_idx
   ON public.community_post_media (post_id);
 
-COMMENT ON TABLE public.community_posts IS
-  'Parent-submitted event photo posts for the public community portal.';
-COMMENT ON TABLE public.community_post_media IS
-  'Photos attached to a community portal post.';
-
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'community-media',
