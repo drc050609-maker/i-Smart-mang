@@ -32,6 +32,7 @@ import {
   HomeIcon,
   UserPlusIcon,
   UsersIcon,
+  UserGroupIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 
@@ -109,6 +110,12 @@ const navigation: NavItem[] = [
     frontDeskOnly: true,
   },
   { name: "Events", href: "/events", icon: PhotoIcon, adminOnly: true },
+  {
+    name: "Community",
+    href: "/community-posts",
+    icon: UserGroupIcon,
+    adminOnly: true,
+  },
   {
     name: "Chat",
     href: WEBSITE_CHAT_VISIBLE ? "/chat" : "/chat/teachers",

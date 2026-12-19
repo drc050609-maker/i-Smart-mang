@@ -17,6 +17,7 @@ export type TranslationKey =
   | "nav.attendance"
   | "nav.schedule"
   | "nav.events"
+  | "nav.community"
   | "nav.settings"
   | "nav.myHours"
   | "nav.chat"
@@ -1008,6 +1009,16 @@ export type TranslationKey =
   | "trial.noTeachers"
   | "trial.close"
   | "trial.bookButton"
+  | "community.reviewSubtitle"
+  | "community.openPortal"
+  | "community.pending"
+  | "community.approved"
+  | "community.noPending"
+  | "community.noApproved"
+  | "community.approve"
+  | "community.approving"
+  | "community.delete"
+  | "community.deleting"
   | "common.editPayment"
   | "common.editPaymentHelp"
   | "common.savePayment"
@@ -1032,6 +1043,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     "nav.attendance": "Attendance",
     "nav.schedule": "Schedule",
     "nav.events": "Events",
+    "nav.community": "Community",
     "nav.settings": "Settings",
     "nav.myHours": "My hours",
     "nav.chat": "Chat",
@@ -1223,6 +1235,17 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
       "No teachers are available for trial classes right now. Please contact the school to schedule.",
     "trial.close": "Close",
     "trial.bookButton": "Book trial class",
+    "community.reviewSubtitle":
+      "Review family photos from past events before they appear on the public community portal.",
+    "community.openPortal": "Open public portal →",
+    "community.pending": "Waiting for review",
+    "community.approved": "Published",
+    "community.noPending": "No community posts are waiting for review.",
+    "community.noApproved": "No community posts have been published yet.",
+    "community.approve": "Publish",
+    "community.approving": "Publishing…",
+    "community.delete": "Delete",
+    "community.deleting": "Deleting…",
     "common.editPayment": "Edit payment",
     "common.editPaymentHelp":
       "Fix the student, class, amount, date, or notes if this payment was entered incorrectly.",
@@ -2159,6 +2182,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     "nav.attendance": "考勤",
     "nav.schedule": "日程",
     "nav.events": "活动",
+    "nav.community": "社区",
     "nav.settings": "设置",
     "nav.myHours": "我的工时",
     "nav.chat": "聊天",
@@ -2341,6 +2365,17 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     "trial.noTeachers": "目前没有可预约体验课的老师，请联系学校安排。",
     "trial.close": "关闭",
     "trial.bookButton": "预约体验课",
+    "community.reviewSubtitle":
+      "审核家庭分享的往期活动照片，通过后才会出现在公开社区页面。",
+    "community.openPortal": "打开公开社区 →",
+    "community.pending": "待审核",
+    "community.approved": "已发布",
+    "community.noPending": "目前没有待审核的社区投稿。",
+    "community.noApproved": "还没有已发布的社区照片。",
+    "community.approve": "发布",
+    "community.approving": "发布中…",
+    "community.delete": "删除",
+    "community.deleting": "删除中…",
     "common.editPayment": "编辑付款",
     "common.editPaymentHelp":
       "如果记错了，可修改学生、课程、金额、日期或备注。",
@@ -3280,6 +3315,8 @@ export function getNavTranslationKey(href: string): TranslationKey {
       return "nav.myHours";
     case "/events":
       return "nav.events";
+    case "/community-posts":
+      return "nav.community";
     case "/chat":
     case "/chat/teachers":
       return "nav.chat";

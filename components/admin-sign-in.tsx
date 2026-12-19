@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 
 import {
   signInStaff,
@@ -99,6 +100,14 @@ export function AdminSignIn() {
 
         <p className="mt-10 text-center text-sm/6 text-gray-500 dark:text-gray-400">
           Need an account? Ask an admin to create one in Settings.
+        </p>
+        <p className="mt-3 text-center text-sm/6">
+          <Link
+            href="/community"
+            className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+          >
+            Share photos in the community portal
+          </Link>
         </p>
       </div>
     </div>
