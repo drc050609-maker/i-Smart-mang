@@ -111,10 +111,6 @@ export function CommunityPostForm() {
   }
 
   useEffect(() => {
-    if (state.error) {
-      setError(state.error);
-    }
-
     if (state.success) {
       formRef.current?.reset();
       setParentName("");
@@ -123,7 +119,9 @@ export function CommunityPostForm() {
       resetFiles();
       setError(null);
     }
-  }, [state.error, state.success]);
+  }, [state.success]);
+
+  const visibleError = error ?? state.error ?? null;
 
   if (state.success) {
     return (
@@ -288,8 +286,8 @@ export function CommunityPostForm() {
         ) : null}
       </div>
 
-      {error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+      {visibleError ? (
+        <p className="text-sm text-red-600 dark:text-red-400">{visibleError}</p>
       ) : null}
 
       <button
