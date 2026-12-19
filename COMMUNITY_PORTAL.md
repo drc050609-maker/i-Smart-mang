@@ -84,6 +84,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.community_post_media TO aut
 GRANT USAGE, SELECT ON SEQUENCE public.community_posts_id_seq TO authenticated;
 GRANT USAGE, SELECT ON SEQUENCE public.community_post_media_id_seq TO authenticated;
 ```
+
 6. Confirm these environment variables are already set in Vercel → Project → Settings → Environment Variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
