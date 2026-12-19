@@ -1019,6 +1019,7 @@ export type TranslationKey =
   | "community.approving"
   | "community.delete"
   | "community.deleting"
+  | "community.deleteConfirm"
   | "common.editPayment"
   | "common.editPaymentHelp"
   | "common.savePayment"
@@ -1246,6 +1247,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     "community.approving": "Publishing…",
     "community.delete": "Delete",
     "community.deleting": "Deleting…",
+    "community.deleteConfirm": "Delete this community post and its photos?",
     "common.editPayment": "Edit payment",
     "common.editPaymentHelp":
       "Fix the student, class, amount, date, or notes if this payment was entered incorrectly.",
@@ -2376,6 +2378,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     "community.approving": "发布中…",
     "community.delete": "删除",
     "community.deleting": "删除中…",
+    "community.deleteConfirm": "删除这条社区投稿和其中的照片？",
     "common.editPayment": "编辑付款",
     "common.editPaymentHelp":
       "如果记错了，可修改学生、课程、金额、日期或备注。",

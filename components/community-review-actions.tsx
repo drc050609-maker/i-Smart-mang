@@ -47,7 +47,14 @@ export function CommunityReviewActions({
             </button>
           </form>
         ) : null}
-        <form action={deleteAction}>
+        <form
+          action={deleteAction}
+          onSubmit={(event) => {
+            if (!window.confirm(t("community.deleteConfirm"))) {
+              event.preventDefault();
+            }
+          }}
+        >
           <input type="hidden" name="postId" value={postId} />
           <button
             type="submit"

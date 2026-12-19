@@ -1,40 +1,21 @@
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { CommunityPostCard } from "@/components/community-post-card";
 import { CommunityPostForm } from "@/components/community-post-form";
 import {
+  COMMUNITY_POST_SELECT,
   friendlyCommunityError,
-  getCommunityMediaPublicUrl,
-  sortCommunityPhotos,
+  mapCommunityPosts,
   type CommunityPost,
+  type CommunityPostRow,
 } from "@/lib/community-portal";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
-type CommunityMediaEmbed = {
-  id: number;
-  post_id: number;
-  storage_path: string;
-  mime_type: string | null;
-  sort_order: number;
-};
-
-type CommunityPostRow = {
-  id: number;
-  parent_name: string;
-  student_names: string;
-  event_title: string;
-  status: string;
-  created_at: string;
-  community_post_media: CommunityMediaEmbed | CommunityMediaEmbed[] | null;
-};
-
-function listOrEmpty<T>(value: T | T[] | null | undefined): T[] {
-  if (!value) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
 export default async function CommunityPage() {
+  await connection();
+
   let posts: CommunityPost[] = [];
   let loadError: string | null = null;
 
@@ -42,48 +23,17 @@ export default async function CommunityPage() {
     const supabase = createSupabaseServiceClient();
     const { data, error } = await supabase
       .from("community_posts")
-      .select(
-        `
-        id,
-        parent_name,
-        student_names,
-        event_title,
-        status,
-        created_at,
-        community_post_media (
-          id,
-          post_id,
-          storage_path,
-          mime_type,
-          sort_order
-        )
-      `,
-      )
+      .select(COMMUNITY_POST_SELECT)
       .eq("status", "approved")
       .order("created_at", { ascending: false });
 
     if (error) {
       loadError = friendlyCommunityError(error.message);
     } else {
-      posts =
-        (data as CommunityPostRow[] | null)?.map((post) => ({
-          id: post.id,
-          parent_name: post.parent_name,
-          student_names: post.student_names,
-          event_title: post.event_title,
-          status: "approved",
-          created_at: post.created_at,
-          photos: sortCommunityPhotos(listOrEmpty(post.community_post_media)).map(
-            (item) => ({
-              id: item.id,
-              post_id: item.post_id,
-              storage_path: item.storage_path,
-              mime_type: item.mime_type,
-              sort_order: item.sort_order,
-              public_url: getCommunityMediaPublicUrl(item.storage_path),
-            }),
-          ),
-        })) ?? [];
+      posts = await mapCommunityPosts(
+        supabase,
+        (data as CommunityPostRow[] | null) ?? null,
+      );
     }
   } catch {
     loadError =

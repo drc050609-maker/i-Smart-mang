@@ -9,21 +9,23 @@ function formatPostedAt(isoDate: string) {
 }
 
 export function CommunityPostCard({ post }: { post: CommunityPost }) {
+  const photos = post.photos.filter((photo) => photo.photo_url);
+
   return (
     <article className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
-      {post.photos.length > 0 ? (
+      {photos.length > 0 ? (
         <div
           className={
-            post.photos.length === 1
+            photos.length === 1
               ? "grid grid-cols-1"
               : "grid grid-cols-2 gap-0.5 bg-gray-100 dark:bg-white/10"
           }
         >
-          {post.photos.map((photo) => (
+          {photos.map((photo) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={photo.id}
-              src={photo.public_url}
+              src={photo.photo_url}
               alt={`${post.event_title} photo shared by ${post.parent_name}`}
               className="aspect-square w-full object-cover"
             />

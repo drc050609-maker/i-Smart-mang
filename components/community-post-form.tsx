@@ -287,7 +287,9 @@ export function CommunityPostForm() {
       </div>
 
       {visibleError ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{visibleError}</p>
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {visibleError}
+        </p>
       ) : null}
 
       <button

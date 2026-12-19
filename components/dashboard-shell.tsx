@@ -30,9 +30,9 @@ import {
   Cog6ToothIcon,
   FolderIcon,
   HomeIcon,
+  UserGroupIcon,
   UserPlusIcon,
   UsersIcon,
-  UserGroupIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 

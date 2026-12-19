@@ -5,12 +5,12 @@ import { revalidatePath } from "next/cache";
 import {
   COMMUNITY_MEDIA_BUCKET,
   friendlyCommunityError,
-  isAllowedCommunityImage,
   MAX_COMMUNITY_EVENT_TITLE,
   MAX_COMMUNITY_PARENT_NAME,
   MAX_COMMUNITY_PHOTO_BYTES,
   MAX_COMMUNITY_PHOTOS,
   MAX_COMMUNITY_STUDENT_NAMES,
+  resolveCommunityImageMimeType,
 } from "@/lib/community-portal";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -101,7 +101,7 @@ export async function submitCommunityPost(
       return { error: `${file.name} is too large. Max size is 10 MB.` };
     }
 
-    if (!isAllowedCommunityImage(file.type)) {
+    if (!resolveCommunityImageMimeType(file)) {
       return {
         error: `${file.name} is not a supported picture. Use JPG, PNG, WEBP, or GIF.`,
       };
@@ -142,13 +142,21 @@ export async function submitCommunityPost(
     }[] = [];
 
     for (const [index, file] of files.entries()) {
+      const mimeType = resolveCommunityImageMimeType(file);
+      if (!mimeType) {
+        await client.supabase.from("community_posts").delete().eq("id", postRow.id);
+        return {
+          error: `${file.name} is not a supported picture. Use JPG, PNG, WEBP, or GIF.`,
+        };
+      }
+
       const storagePath = `${postRow.id}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`;
       const fileBuffer = Buffer.from(await file.arrayBuffer());
 
       const { error: uploadError } = await client.supabase.storage
         .from(COMMUNITY_MEDIA_BUCKET)
         .upload(storagePath, fileBuffer, {
-          contentType: file.type,
+          contentType: mimeType,
           upsert: false,
         });
 
@@ -166,7 +174,7 @@ export async function submitCommunityPost(
       mediaRows.push({
         post_id: postRow.id,
         storage_path: storagePath,
-        mime_type: file.type,
+        mime_type: mimeType,
         sort_order: index,
       });
     }

@@ -1,66 +1,15 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { CommunityReviewActions } from "@/components/community-review-actions";
 import { requireAdmin } from "@/lib/auth";
 import {
-  getCommunityMediaPublicUrl,
-  sortCommunityPhotos,
+  COMMUNITY_POST_SELECT,
+  mapCommunityPosts,
   type CommunityPost,
-  type CommunityPostStatus,
+  type CommunityPostRow,
 } from "@/lib/community-portal";
 import { createTranslator } from "@/lib/i18n";
-import { createClient } from "@/utils/supabase/server";
-
-type CommunityMediaEmbed = {
-  id: number;
-  post_id: number;
-  storage_path: string;
-  mime_type: string | null;
-  sort_order: number;
-};
-
-type CommunityPostRow = {
-  id: number;
-  parent_name: string;
-  student_names: string;
-  event_title: string;
-  status: string;
-  created_at: string;
-  community_post_media: CommunityMediaEmbed | CommunityMediaEmbed[] | null;
-};
-
-function listOrEmpty<T>(value: T | T[] | null | undefined): T[] {
-  if (!value) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
-function isCommunityStatus(value: string): value is CommunityPostStatus {
-  return value === "pending" || value === "approved" || value === "rejected";
-}
-
-function mapPosts(rows: CommunityPostRow[] | null): CommunityPost[] {
-  return (
-    rows?.map((post) => ({
-      id: post.id,
-      parent_name: post.parent_name,
-      student_names: post.student_names,
-      event_title: post.event_title,
-      status: isCommunityStatus(post.status) ? post.status : "pending",
-      created_at: post.created_at,
-      photos: sortCommunityPhotos(listOrEmpty(post.community_post_media)).map(
-        (item) => ({
-          id: item.id,
-          post_id: item.post_id,
-          storage_path: item.storage_path,
-          mime_type: item.mime_type,
-          sort_order: item.sort_order,
-          public_url: getCommunityMediaPublicUrl(item.storage_path),
-        }),
-      ),
-    })) ?? []
-  );
-}
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 function ReviewPostCard({
   post,
@@ -71,15 +20,17 @@ function ReviewPostCard({
   pendingLabel: string;
   approvedLabel: string;
 }) {
+  const photos = post.photos.filter((photo) => photo.photo_url);
+
   return (
     <article className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
-      {post.photos.length > 0 ? (
+      {photos.length > 0 ? (
         <div className="grid grid-cols-2 gap-0.5 bg-gray-100 sm:grid-cols-3 dark:bg-white/10">
-          {post.photos.map((photo) => (
+          {photos.map((photo) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={photo.id}
-              src={photo.public_url}
+              src={photo.photo_url}
               alt={`${post.event_title} photo`}
               className="aspect-square w-full object-cover"
             />
@@ -115,32 +66,33 @@ function ReviewPostCard({
 export default async function CommunityPostsPage() {
   const staff = await requireAdmin();
   const t = createTranslator(staff.preferred_language);
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
 
-  const { data, error } = await supabase
-    .from("community_posts")
-    .select(
-      `
-      id,
-      parent_name,
-      student_names,
-      event_title,
-      status,
-      created_at,
-      community_post_media (
-        id,
-        post_id,
-        storage_path,
-        mime_type,
-        sort_order
-      )
-    `,
-    )
-    .in("status", ["pending", "approved"])
-    .order("created_at", { ascending: false });
+  let posts: CommunityPost[] = [];
+  let loadError: string | null = null;
 
-  const posts = mapPosts((data as CommunityPostRow[] | null) ?? null);
+  try {
+    const supabase = createSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("community_posts")
+      .select(COMMUNITY_POST_SELECT)
+      .in("status", ["pending", "approved"])
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      loadError = error.message;
+    } else {
+      posts = await mapCommunityPosts(
+        supabase,
+        (data as CommunityPostRow[] | null) ?? null,
+      );
+    }
+  } catch (error) {
+    loadError =
+      error instanceof Error
+        ? error.message
+        : "Could not load community posts.";
+  }
+
   const pendingPosts = posts.filter((post) => post.status === "pending");
   const approvedPosts = posts.filter((post) => post.status === "approved");
 
@@ -163,11 +115,11 @@ export default async function CommunityPostsPage() {
         </Link>
       </div>
 
-      {error ? (
+      {loadError ? (
         <p className="mt-4 text-sm text-red-600 dark:text-red-400">
           {t("common.error.loadFailed", {
             entity: t("nav.community"),
-            message: error.message,
+            message: loadError,
           })}
         </p>
       ) : null}
@@ -176,7 +128,7 @@ export default async function CommunityPostsPage() {
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
           {t("community.pending")}
         </h2>
-        {!error && pendingPosts.length === 0 ? (
+        {!loadError && pendingPosts.length === 0 ? (
           <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
             {t("community.noPending")}
           </p>
@@ -199,7 +151,7 @@ export default async function CommunityPostsPage() {
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
           {t("community.approved")}
         </h2>
-        {!error && approvedPosts.length === 0 ? (
+        {!loadError && approvedPosts.length === 0 ? (
           <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
             {t("community.noApproved")}
           </p>
