@@ -14,7 +14,10 @@ export async function proxy(request: NextRequest) {
 
   const isLoginPage = pathname.startsWith("/login");
   const isPublicRoute =
-    pathname.startsWith("/trial") || pathname === "/website-chat.js";
+    pathname.startsWith("/trial") ||
+    pathname === "/community" ||
+    pathname.startsWith("/community/") ||
+    pathname === "/website-chat.js";
   const isProtectedRoute =
     !isLoginPage &&
     !isPublicRoute &&
