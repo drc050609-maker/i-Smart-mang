@@ -8,7 +8,7 @@ Families can share pictures from past school events at `/community`. New posts s
 2. Open the Supabase project for this app.
 3. Open **SQL Editor** and start a new query. If the dashboard shows Explorer, set the query source to **Database**. The Logs query box cannot create tables.
 4. Paste the SQL below. Do not paste the file name.
-5. Click **Run**. This creates the community tables, the private photo bucket, and staff review access. If the editor says `Only singular query allowed`, paste the one-statement block under **If something fails** instead.
+5. Click **Run**. This creates the community tables, the private photo bucket, and staff review access. If the editor says `Only singular query allowed`, run the statements one at a time: paste the first statement, click **Run**, clear the editor, then do the next statement.
 
 ```sql
 CREATE TABLE IF NOT EXISTS public.community_posts (
@@ -106,7 +106,7 @@ GRANT USAGE, SELECT ON SEQUENCE public.community_post_media_id_seq TO authentica
 - `/community` asks you to sign in: the new code is not deployed yet, or `/community` is still treated as a private page.
 - The page says the portal is not set up yet: the SQL in step 5 has not been run.
 - Supabase says `Expected: an SQL statement, found: l`: the editor received text that starts with `l`, such as a file name or a sentence. Clear the editor and paste the SQL block above.
-- Supabase says `Only singular query allowed`: the query ran in a box that accepts only one statement, often Logs. Open **SQL Editor**, or set Explorer to **Database**, and run the SQL again. If that editor still allows only one statement, paste this block and click **Run**:
+- Supabase says `Only singular query allowed`: that query box accepts only one statement. Open **SQL Editor** so the address bar includes `/sql`, then run the statements one at a time. A one-statement `DO` block is below if you want to run the setup in a single click after the editor accepts database commands:
 
 ```sql
 DO $$
