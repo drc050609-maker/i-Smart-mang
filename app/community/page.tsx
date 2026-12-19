@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CommunityPostCard } from "@/components/community-post-card";
 import { CommunityPostForm } from "@/components/community-post-form";
 import {
+  friendlyCommunityError,
   getCommunityMediaPublicUrl,
   sortCommunityPhotos,
   type CommunityPost,
@@ -62,7 +63,7 @@ export default async function CommunityPage() {
       .order("created_at", { ascending: false });
 
     if (error) {
-      loadError = error.message;
+      loadError = friendlyCommunityError(error.message);
     } else {
       posts =
         (data as CommunityPostRow[] | null)?.map((post) => ({

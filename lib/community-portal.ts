@@ -54,3 +54,29 @@ export function isAllowedCommunityImage(mimeType: string) {
     mimeType,
   );
 }
+
+export function friendlyCommunityError(message: string | null | undefined) {
+  const text = message?.trim() ?? "";
+  const lower = text.toLowerCase();
+
+  if (
+    !text ||
+    lower.includes("fetch failed") ||
+    lower.includes("network") ||
+    lower.includes("jwt") ||
+    lower.includes("invalid api")
+  ) {
+    return "The community portal is temporarily unavailable. Please contact the school.";
+  }
+
+  if (
+    lower.includes("community_posts") ||
+    lower.includes("community_post_media") ||
+    lower.includes("schema cache") ||
+    lower.includes("does not exist")
+  ) {
+    return "The community portal is not set up yet. Please contact the school.";
+  }
+
+  return text;
+}

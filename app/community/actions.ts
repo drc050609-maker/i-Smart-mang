@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import {
   COMMUNITY_MEDIA_BUCKET,
+  friendlyCommunityError,
   isAllowedCommunityImage,
   MAX_COMMUNITY_EVENT_TITLE,
   MAX_COMMUNITY_PARENT_NAME,
@@ -107,77 +108,89 @@ export async function submitCommunityPost(
     }
   }
 
-  const client = getServiceClient();
-  if ("error" in client) {
-    return { error: client.error };
-  }
+  try {
+    const client = getServiceClient();
+    if ("error" in client) {
+      return { error: client.error };
+    }
 
-  const { data: postRow, error: postError } = await client.supabase
-    .from("community_posts")
-    .insert({
-      parent_name: parentName,
-      student_names: studentNames,
-      event_title: eventTitle,
-      status: "pending",
-    })
-    .select("id")
-    .single();
+    const { data: postRow, error: postError } = await client.supabase
+      .from("community_posts")
+      .insert({
+        parent_name: parentName,
+        student_names: studentNames,
+        event_title: eventTitle,
+        status: "pending",
+      })
+      .select("id")
+      .single();
 
-  if (postError || !postRow) {
-    return {
-      error:
-        postError?.message ??
-        "Could not save this post. Please try again in a moment.",
-    };
-  }
+    if (postError || !postRow) {
+      return {
+        error: friendlyCommunityError(
+          postError?.message ??
+            "Could not save this post. Please try again in a moment.",
+        ),
+      };
+    }
 
-  const mediaRows: {
-    post_id: number;
-    storage_path: string;
-    mime_type: string;
-    sort_order: number;
-  }[] = [];
+    const mediaRows: {
+      post_id: number;
+      storage_path: string;
+      mime_type: string;
+      sort_order: number;
+    }[] = [];
 
-  for (const [index, file] of files.entries()) {
-    const storagePath = `${postRow.id}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`;
-    const fileBuffer = Buffer.from(await file.arrayBuffer());
+    for (const [index, file] of files.entries()) {
+      const storagePath = `${postRow.id}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`;
+      const fileBuffer = Buffer.from(await file.arrayBuffer());
 
-    const { error: uploadError } = await client.supabase.storage
-      .from(COMMUNITY_MEDIA_BUCKET)
-      .upload(storagePath, fileBuffer, {
-        contentType: file.type,
-        upsert: false,
+      const { error: uploadError } = await client.supabase.storage
+        .from(COMMUNITY_MEDIA_BUCKET)
+        .upload(storagePath, fileBuffer, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        await client.supabase.storage
+          .from(COMMUNITY_MEDIA_BUCKET)
+          .remove(mediaRows.map((row) => row.storage_path));
+        await client.supabase
+          .from("community_posts")
+          .delete()
+          .eq("id", postRow.id);
+        return { error: friendlyCommunityError(uploadError.message) };
+      }
+
+      mediaRows.push({
+        post_id: postRow.id,
+        storage_path: storagePath,
+        mime_type: file.type,
+        sort_order: index,
       });
+    }
 
-    if (uploadError) {
+    const { error: mediaError } = await client.supabase
+      .from("community_post_media")
+      .insert(mediaRows);
+
+    if (mediaError) {
       await client.supabase.storage
         .from(COMMUNITY_MEDIA_BUCKET)
         .remove(mediaRows.map((row) => row.storage_path));
       await client.supabase.from("community_posts").delete().eq("id", postRow.id);
-      return { error: uploadError.message };
+      return { error: friendlyCommunityError(mediaError.message) };
     }
 
-    mediaRows.push({
-      post_id: postRow.id,
-      storage_path: storagePath,
-      mime_type: file.type,
-      sort_order: index,
-    });
+    revalidatePath("/community");
+    revalidatePath("/community-posts");
+    return { success: true };
+  } catch (error) {
+    return {
+      error: friendlyCommunityError(
+        error instanceof Error ? error.message : null,
+      ),
+    };
   }
-
-  const { error: mediaError } = await client.supabase
-    .from("community_post_media")
-    .insert(mediaRows);
-
-  if (mediaError) {
-    await client.supabase.storage
-      .from(COMMUNITY_MEDIA_BUCKET)
-      .remove(mediaRows.map((row) => row.storage_path));
-    await client.supabase.from("community_posts").delete().eq("id", postRow.id);
-    return { error: mediaError.message };
-  }
-
-  revalidatePath("/community");
-  revalidatePath("/community-posts");
-  return { success: true };
 }

@@ -46,6 +46,9 @@ export function CommunityPostForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [parentName, setParentName] = useState("");
+  const [studentNames, setStudentNames] = useState("");
+  const [eventTitle, setEventTitle] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<PreviewFile[]>([]);
   const [state, formAction, pending] = useActionState(
     submitCommunityPost,
@@ -114,6 +117,9 @@ export function CommunityPostForm() {
 
     if (state.success) {
       formRef.current?.reset();
+      setParentName("");
+      setStudentNames("");
+      setEventTitle("");
       resetFiles();
       setError(null);
     }
@@ -176,6 +182,8 @@ export function CommunityPostForm() {
             required
             maxLength={120}
             autoComplete="name"
+            value={parentName}
+            onChange={(event) => setParentName(event.target.value)}
             className={inputClassName}
           />
         </div>
@@ -193,6 +201,8 @@ export function CommunityPostForm() {
             required
             maxLength={240}
             placeholder="If more than one student, separate names with commas"
+            value={studentNames}
+            onChange={(event) => setStudentNames(event.target.value)}
             className={inputClassName}
           />
         </div>
@@ -210,6 +220,8 @@ export function CommunityPostForm() {
             required
             maxLength={160}
             placeholder="e.g. Spring recital, Halloween party"
+            value={eventTitle}
+            onChange={(event) => setEventTitle(event.target.value)}
             className={inputClassName}
           />
         </div>
