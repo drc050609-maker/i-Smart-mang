@@ -198,7 +198,7 @@ export function CommunityPostForm() {
             type="text"
             required
             maxLength={240}
-            placeholder="If more than one student, separate names with commas"
+            placeholder="Comma-separated names"
             value={studentNames}
             onChange={(event) => setStudentNames(event.target.value)}
             className={inputClassName}
