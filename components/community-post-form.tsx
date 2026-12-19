@@ -1,24 +1,30 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircleIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
 import {
-  submitCommunityPost,
-  type CommunitySubmitState,
+  cancelCommunityUpload,
+  finishCommunityUpload,
+  prepareCommunityUpload,
 } from "@/app/community/actions";
 import {
   ALLOWED_COMMUNITY_IMAGE_MIME_TYPES,
+  COMMUNITY_MEDIA_BUCKET,
+  friendlyCommunityError,
+  isAllowedCommunityImage,
+  MAX_COMMUNITY_PHOTO_BYTES,
   MAX_COMMUNITY_PHOTOS,
+  resolveCommunityImageMimeType,
 } from "@/lib/community-portal";
+import { prepareCommunityPhotoFile } from "@/lib/community-photo";
+import { createClient } from "@/lib/supabase/client";
 
 const inputClassName =
   "block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-indigo-500";
 
 const labelClassName =
   "block text-sm/6 font-medium text-gray-900 dark:text-white";
-
-const initialState: CommunitySubmitState = {};
 
 type PreviewFile = {
   id: string;
@@ -46,14 +52,12 @@ export function CommunityPostForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [pending, setPending] = useState(false);
   const [parentName, setParentName] = useState("");
   const [studentNames, setStudentNames] = useState("");
   const [eventTitle, setEventTitle] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<PreviewFile[]>([]);
-  const [state, formAction, pending] = useActionState(
-    submitCommunityPost,
-    initialState,
-  );
 
   const acceptTypes = useMemo(
     () => ALLOWED_COMMUNITY_IMAGE_MIME_TYPES.join(","),
@@ -110,20 +114,136 @@ export function CommunityPostForm() {
     });
   }
 
-  useEffect(() => {
-    if (state.success) {
-      formRef.current?.reset();
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) {
+      return;
+    }
+
+    setError(null);
+    setPending(true);
+
+    const form = event.currentTarget;
+    const company = String(new FormData(form).get("company") ?? "");
+    let preparedPost:
+      | { postId: number; uploadKey: string; paths: string[] }
+      | undefined;
+
+    try {
+      if (selectedFiles.length === 0) {
+        setError("Please upload at least one picture from the event.");
+        return;
+      }
+
+      const preparedFiles: File[] = [];
+      for (const item of selectedFiles) {
+        if (!isAllowedCommunityImage(item.file)) {
+          setError(
+            `${item.file.name} is not a supported picture. Use JPG, PNG, WEBP, or GIF.`,
+          );
+          return;
+        }
+
+        const preparedFile = await prepareCommunityPhotoFile(item.file);
+        if (preparedFile.size > MAX_COMMUNITY_PHOTO_BYTES) {
+          setError(`${item.file.name} is too large. Max size is 10 MB.`);
+          return;
+        }
+
+        preparedFiles.push(preparedFile);
+      }
+
+      const prepared = await prepareCommunityUpload({
+        parentName,
+        studentNames,
+        eventTitle,
+        company,
+        files: preparedFiles.map((file) => ({
+          name: file.name,
+          type: file.type,
+          size: file.size,
+        })),
+      });
+
+      if ("error" in prepared) {
+        setError(prepared.error);
+        return;
+      }
+
+      if (prepared.skipped) {
+        setSuccess(true);
+        return;
+      }
+
+      preparedPost = {
+        postId: prepared.postId,
+        uploadKey: prepared.uploadKey,
+        paths: prepared.uploads.map((upload) => upload.path),
+      };
+
+      const supabase = createClient();
+
+      for (const [index, file] of preparedFiles.entries()) {
+        const upload = prepared.uploads[index];
+        const mimeType =
+          resolveCommunityImageMimeType(file) ?? upload.mimeType;
+        const { error: uploadError } = await supabase.storage
+          .from(COMMUNITY_MEDIA_BUCKET)
+          .uploadToSignedUrl(upload.path, upload.token, file, {
+            contentType: mimeType,
+          });
+
+        if (uploadError) {
+          await cancelCommunityUpload(preparedPost);
+          preparedPost = undefined;
+          setError(friendlyCommunityError(uploadError.message));
+          return;
+        }
+      }
+
+      const finished = await finishCommunityUpload({
+        postId: prepared.postId,
+        uploadKey: prepared.uploadKey,
+        uploads: prepared.uploads.map((upload, index) => ({
+          path: upload.path,
+          mimeType:
+            resolveCommunityImageMimeType(preparedFiles[index]) ??
+            upload.mimeType,
+        })),
+      });
+
+      if (finished.error) {
+        await cancelCommunityUpload(preparedPost);
+        preparedPost = undefined;
+        setError(finished.error);
+        return;
+      }
+
+      preparedPost = undefined;
+      form.reset();
       setParentName("");
       setStudentNames("");
       setEventTitle("");
       resetFiles();
-      setError(null);
+      setSuccess(true);
+    } catch (submitError) {
+      if (preparedPost) {
+        await cancelCommunityUpload(preparedPost);
+      }
+
+      setError(
+        friendlyCommunityError(
+          submitError instanceof Error
+            ? submitError.message
+            : "Could not send the pictures. Please try again.",
+        ),
+      );
+    } finally {
+      setPending(false);
     }
-  }, [state.success]);
+  }
 
-  const visibleError = error ?? state.error ?? null;
-
-  if (state.success) {
+  if (success) {
     return (
       <div className="text-center">
         <CheckCircleIcon
@@ -150,11 +270,9 @@ export function CommunityPostForm() {
   return (
     <form
       ref={formRef}
-      action={formAction}
       className="space-y-5"
-      onSubmit={() => {
-        setError(null);
-        syncFilesToInput(fileInputRef.current, selectedFiles);
+      onSubmit={(event) => {
+        void handleSubmit(event);
       }}
     >
       <div className="hidden" aria-hidden="true">
@@ -238,7 +356,6 @@ export function CommunityPostForm() {
         <input
           ref={fileInputRef}
           id="communityPhotos"
-          name="photos"
           type="file"
           accept={acceptTypes}
           multiple
@@ -286,9 +403,9 @@ export function CommunityPostForm() {
         ) : null}
       </div>
 
-      {visibleError ? (
+      {error ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {visibleError}
+          {error}
         </p>
       ) : null}
 

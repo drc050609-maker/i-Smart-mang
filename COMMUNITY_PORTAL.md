@@ -30,4 +30,5 @@ Families can share pictures from past school events at `/community`. New posts s
 - `/community` asks you to sign in: the new code is not deployed yet, or `/community` is still treated as a private page.
 - The page says the portal is not set up yet: the SQL in step 5 has not been run.
 - Upload fails with a server credentials message: `SUPABASE_SERVICE_ROLE_KEY` is missing in Vercel.
+- Sending a picture used to crash the whole page: merge and deploy this change. Photos now upload straight to storage, and a failed send shows an error on the form.
 - Photos upload but never appear: the post is still waiting for review. Publish it from **Community**.
