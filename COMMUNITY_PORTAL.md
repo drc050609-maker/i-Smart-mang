@@ -4,7 +4,7 @@ Families can share pictures from past school events at `/community`. New posts s
 
 ## Steps to make it work
 
-1. Merge this change and deploy the site (Vercel deploys automatically after merge).
+1. The portal page is already live at `/community`. It will say the portal is not set up yet until the SQL below is run.
 2. Open the Supabase project for this app.
 3. Go to **SQL Editor** → **New query**.
 4. Paste the SQL below. Do not paste the file name.
